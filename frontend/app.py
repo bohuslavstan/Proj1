@@ -159,3 +159,18 @@ def about_page():
     • REST API (FastAPI) for prediction & analytics
     • Interactive Streamlit dashboard for exploration & valuation
     """)
+
+def main():
+    st.sidebar.title("Navigation")
+    page = st.sidebar.radio("Go to", ["Data Overview", "Model Performance", "Price Estimator", "About"], index=0)
+    if page == "Data Overview":
+        data_overview_page()
+    elif page == "Model Performance":
+        model_performance_page()
+    elif page == "Price Estimator":
+        predict_page()
+    else:
+        about_page()
+
+if __name__ == "__main__":
+    main()
