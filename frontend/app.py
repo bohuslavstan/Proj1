@@ -2,6 +2,8 @@ import os
 import requests
 import pandas as pd
 import streamlit as st
+import plotly.express as px
+import numpy as np
 
 API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
 
@@ -40,3 +42,26 @@ def load_metrics():
 
 def load_importance():
     return fetch_json("/features/importance") or {}
+
+def data_overview_page():
+    st.markdown('<div class="main-header">🏠 Property Valuation Dashboard</div>', unsafe_allow_html=True)
+    head_df = load_dataset_head()
+    if head_df.empty:
+        st.warning("Dataset not available. Train models first.")
+        return
+    st.subheader("Dataset Preview")
+    st.dataframe(head_df, use_container_width=True)
+    st.subheader("Numeric Distributions")
+    num_cols = [c for c in head_df.columns if head_df[c].dtype != object and c != 'price']
+    if num_cols:
+        cols = st.columns(min(4, len(num_cols)))
+        for i, col in enumerate(num_cols):
+            with cols[i % len(cols)]:
+                fig = px.histogram(head_df, x=col, nbins=15, title=f"{col} distribution")
+                st.plotly_chart(fig, use_container_width=True)
+    st.subheader("Correlation Heatmap")
+    corr_df = head_df.select_dtypes(include=[np.number])
+    if not corr_df.empty:
+        corr = corr_df.corr()
+        fig = px.imshow(corr, text_auto=True, aspect="auto", title="Feature Correlations")
+        st.plotly_chart(fig, use_container_width=True)
