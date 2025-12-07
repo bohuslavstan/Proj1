@@ -21,11 +21,11 @@ os.makedirs(ARTIFACT_DIR, exist_ok=True)
 TEST_SIZE = 0.2
 RANDOM_STATE = 42
 
-def load_data(path):
+def load_data(path: str) -> pd.DataFrame:
     df = pd.read_csv(path)
     return df
 
-def feature_engineering(df):
+def feature_engineering(df: pd.DataFrame) -> pd.DataFrame:
     # Basic derived features
     df['price_per_sqft'] = df['price'] / df['area'].replace(0, np.nan)
     df['bath_per_bed'] = df['bathrooms'] / df['bedrooms'].replace(0, np.nan)

@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 import plotly.express as px
 import numpy as np
+from typing import Dict, Any
 
 API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
 
@@ -26,7 +27,7 @@ def fetch_json(endpoint: str):
         return None
     return None
 
-def post_json(endpoint, payload):
+def post_json(endpoint: str, payload: Dict[str, Any]):
     try:
         r = requests.post(f"{API_BASE_URL}{endpoint}", json=payload)
         if r.status_code == 200:

@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import numpy as np
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional, Dict
+from typing import Optional, Dict, Any
 
 APP_TITLE = "Property Valuation API"
 VERSION = "1.0.0"
@@ -54,10 +54,10 @@ METRICS_FILE = "metrics.json"
 IMPORTANCE_FILE = "feature_importance.json"
 DATA_PATH = os.path.join(os.path.dirname(__file__), "Housing.csv")
 
-loaded_models = {}
-metrics = {}
-feature_importance = {}
-preprocessor_features = None
+loaded_models: Dict[str, Any] = {}
+metrics: Dict[str, Any] = {}
+feature_importance: Dict[str, Any] = {}
+preprocessor_features: Optional[list] = None
 
 def safe_load_artifacts():
     global loaded_models, metrics, feature_importance, preprocessor_features
@@ -133,7 +133,7 @@ def data_head(n: int = None):
     df = pd.read_csv(DATA_PATH)
     return json.loads(df.head(n).to_json(orient='records'))
 
-def prepare_dataframe(payload):
+def prepare_dataframe(payload: Dict[str, Any]) -> pd.DataFrame:
     """Prepare input dataframe with feature engineering"""
     df = pd.DataFrame([payload])
     
