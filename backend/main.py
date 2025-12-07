@@ -86,3 +86,24 @@ def get_importance():
     if not feature_importance:
         raise HTTPException(status_code=404, detail="Feature importance not available. Train models first.")
     return feature_importance
+
+@app.get("/data/summary")
+def data_summary():
+    if not os.path.isfile(DATA_PATH):
+        raise HTTPException(status_code=404, detail="Dataset not found")
+    df = pd.read_csv(DATA_PATH)
+    summary = {
+        "rows": len(df),
+        "columns": list(df.columns),
+        "numeric_stats": df.describe().to_dict(),
+        "categorical_counts": {col: df[col].value_counts().to_dict() for col in df.columns if df[col].dtype == object}
+    }
+    return summary
+
+@app.get("/data/head")
+def data_head(n: int = None):
+    if not os.path.isfile(DATA_PATH):
+        raise HTTPException(status_code=404, detail="Dataset not found")
+    df = pd.read_csv(DATA_PATH)
+    return json.loads(df.head(n).to_json(orient='records'))
+
