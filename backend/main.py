@@ -71,3 +71,7 @@ def safe_load_artifacts():
 
 safe_load_artifacts()
 
+@app.get("/health")
+def health():
+    return {"status": "ok", "models_loaded": list(loaded_models.keys())}
+
