@@ -4,6 +4,7 @@ import json
 import joblib
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+import numpy as np
 
 app = FastAPI(
     docs_url="/docs",
@@ -106,4 +107,32 @@ def data_head(n: int = None):
         raise HTTPException(status_code=404, detail="Dataset not found")
     df = pd.read_csv(DATA_PATH)
     return json.loads(df.head(n).to_json(orient='records'))
+
+def prepare_dataframe(payload):
+    """Prepare input dataframe with feature engineering"""
+    df = pd.DataFrame([payload])
+    
+    # Apply same feature engineering as in training - MUST BE IN SAME ORDER
+    # First create engineered features
+    df['price_per_sqft'] = df['price'] / df['area'].replace(0, np.nan)
+    df['bath_per_bed'] = df['bathrooms'] / df['bedrooms'].replace(0, np.nan)
+    df['rooms_total'] = df['bedrooms'] + df['bathrooms']
+    
+    # Fill any inf/na from divisions
+    df = df.replace([np.inf, -np.inf], np.nan)
+    df = df.fillna(0)
+    
+    # IMPORTANT: Ensure column order matches training
+    # Expected order: all input features + engineered features
+    expected_cols = [
+        'area', 'bedrooms', 'bathrooms', 'stories', 'mainroad', 
+        'guestroom', 'basement', 'hotwaterheating', 'airconditioning', 
+        'parking', 'prefarea', 'furnishingstatus',
+        'price_per_sqft', 'bath_per_bed', 'rooms_total'
+    ]
+    
+    # Reorder columns to match training
+    df = df[expected_cols]
+    
+    return df
 
