@@ -5,6 +5,8 @@ import joblib
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import numpy as np
+from pydantic import BaseModel, Field, ConfigDict
+from typing import Optional, Dict
 
 app = FastAPI(
     docs_url="/docs",
@@ -135,6 +137,24 @@ def prepare_dataframe(payload):
     df = df[expected_cols]
     
     return df
+
+class PredictRequest(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+    
+    area: float = Field(..., ge=500, le=20000, description="Property area in square feet", examples=[7500])
+    bedrooms: int = Field(..., ge=0, le=10, description="Number of bedrooms (0-10)", examples=[3])
+    bathrooms: int = Field(..., ge=0, le=10, description="Number of bathrooms (0-10)", examples=[2])
+    stories: int = Field(..., ge=0, le=5, description="Number of stories/floors (0-5)", examples=[2])
+    mainroad: str = Field(..., pattern='^(yes|no)$', description="On main road (yes/no)", examples=["yes"])
+    guestroom: str = Field(..., pattern='^(yes|no)$', description="Has guest room (yes/no)", examples=["no"])
+    basement: str = Field(..., pattern='^(yes|no)$', description="Has basement (yes/no)", examples=["yes"])
+    hotwaterheating: str = Field(..., pattern='^(yes|no)$', description="Has hot water heating (yes/no)", examples=["no"])
+    airconditioning: str = Field(..., pattern='^(yes|no)$', description="Has air conditioning (yes/no)", examples=["yes"])
+    parking: int = Field(..., ge=0, le=5, description="Number of parking spots", examples=[2])
+    prefarea: str = Field(..., pattern='^(yes|no)$', description="In preferred area (yes/no)", examples=["yes"])
+    furnishingstatus: str = Field(..., pattern='^(furnished|semi-furnished|unfurnished)$', description="Furnishing status", examples=["semi-furnished"])
+    model_choice: Optional[str] = Field(default="random_forest", description="Model to use: random_forest, xgboost, lightgbm")
+
 
 @app.get("/")
 def root():
