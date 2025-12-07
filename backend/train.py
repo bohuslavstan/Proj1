@@ -1,25 +1,24 @@
 import os
-import pandas as pd
-import numpy as np
-from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
-from sklearn.model_selection import train_test_split
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.pipeline import Pipeline
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-import xgboost as xgb
-import lightgbm as lgb
 import json
 import joblib
-
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.ensemble import RandomForestRegressor
+import xgboost as xgb
+import lightgbm as lgb
 
 BASE_DIR = os.path.dirname(__file__)
 DATA_PATH = os.path.join(BASE_DIR, 'Housing.csv')
 ARTIFACT_DIR = os.path.join(BASE_DIR, 'models')
 os.makedirs(ARTIFACT_DIR, exist_ok=True)
 
-TEST_SIZE = 0.2
 RANDOM_STATE = 42
+TEST_SIZE = 0.2
 
 def load_data(path: str) -> pd.DataFrame:
     df = pd.read_csv(path)

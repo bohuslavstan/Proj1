@@ -1,12 +1,12 @@
-import os
-import pandas as pd
-import json
-import joblib
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-import numpy as np
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, Dict, Any
+import os
+import json
+import joblib
+import pandas as pd
+import numpy as np
 
 APP_TITLE = "Property Valuation API"
 VERSION = "1.0.0"
@@ -104,6 +104,31 @@ def safe_load_artifacts():
 
 safe_load_artifacts()
 
+class PredictRequest(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+    
+    area: float = Field(..., ge=500, le=20000, description="Property area in square feet", examples=[7500])
+    bedrooms: int = Field(..., ge=0, le=10, description="Number of bedrooms (0-10)", examples=[3])
+    bathrooms: int = Field(..., ge=0, le=10, description="Number of bathrooms (0-10)", examples=[2])
+    stories: int = Field(..., ge=0, le=5, description="Number of stories/floors (0-5)", examples=[2])
+    mainroad: str = Field(..., pattern='^(yes|no)$', description="On main road (yes/no)", examples=["yes"])
+    guestroom: str = Field(..., pattern='^(yes|no)$', description="Has guest room (yes/no)", examples=["no"])
+    basement: str = Field(..., pattern='^(yes|no)$', description="Has basement (yes/no)", examples=["yes"])
+    hotwaterheating: str = Field(..., pattern='^(yes|no)$', description="Has hot water heating (yes/no)", examples=["no"])
+    airconditioning: str = Field(..., pattern='^(yes|no)$', description="Has air conditioning (yes/no)", examples=["yes"])
+    parking: int = Field(..., ge=0, le=5, description="Number of parking spots", examples=[2])
+    prefarea: str = Field(..., pattern='^(yes|no)$', description="In preferred area (yes/no)", examples=["yes"])
+    furnishingstatus: str = Field(..., pattern='^(furnished|semi-furnished|unfurnished)$', description="Furnishing status", examples=["semi-furnished"])
+    model_choice: Optional[str] = Field(default="ensemble", description="Model to use: random_forest, xgboost, lightgbm, or ensemble")
+
+class PredictResponse(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+    
+    predicted_price: float = Field(..., description="Final ensemble prediction")
+    price_range: Dict[str, float] = Field(..., description="Price range (±5%)")
+    model_predictions: Dict[str, float] = Field(..., description="Individual model predictions")
+    ensemble_weights: Optional[Dict[str, float]] = Field(None, description="Model weights in ensemble")
+
 @app.get("/health", tags=["System"])
 def health():
     """Check API health status and loaded models"""
@@ -174,34 +199,7 @@ def _prepare_dataframe(payload: Dict[str, Any]) -> pd.DataFrame:
     
     return df
 
-class PredictRequest(BaseModel):
-    model_config = ConfigDict(protected_namespaces=())
-    
-    area: float = Field(..., ge=500, le=20000, description="Property area in square feet", examples=[7500])
-    bedrooms: int = Field(..., ge=0, le=10, description="Number of bedrooms (0-10)", examples=[3])
-    bathrooms: int = Field(..., ge=0, le=10, description="Number of bathrooms (0-10)", examples=[2])
-    stories: int = Field(..., ge=0, le=5, description="Number of stories/floors (0-5)", examples=[2])
-    mainroad: str = Field(..., pattern='^(yes|no)$', description="On main road (yes/no)", examples=["yes"])
-    guestroom: str = Field(..., pattern='^(yes|no)$', description="Has guest room (yes/no)", examples=["no"])
-    basement: str = Field(..., pattern='^(yes|no)$', description="Has basement (yes/no)", examples=["yes"])
-    hotwaterheating: str = Field(..., pattern='^(yes|no)$', description="Has hot water heating (yes/no)", examples=["no"])
-    airconditioning: str = Field(..., pattern='^(yes|no)$', description="Has air conditioning (yes/no)", examples=["yes"])
-    parking: int = Field(..., ge=0, le=5, description="Number of parking spots", examples=[2])
-    prefarea: str = Field(..., pattern='^(yes|no)$', description="In preferred area (yes/no)", examples=["yes"])
-    furnishingstatus: str = Field(..., pattern='^(furnished|semi-furnished|unfurnished)$', description="Furnishing status", examples=["semi-furnished"])
-    model_choice: Optional[str] = Field(default="ensemble", description="Model to use: random_forest, xgboost, lightgbm, or ensemble")
-
-
-class PredictResponse(BaseModel):
-    model_config = ConfigDict(protected_namespaces=())
-    
-    predicted_price: float = Field(..., description="Final prediction")
-    price_range: Dict[str, float] = Field(..., description="Price range (±5%)")
-    model_predictions: Dict[str, float] = Field(..., description="Individual model predictions")
-    ensemble_weights: Optional[Dict[str, float]] = Field(None, description="Model weights in ensemble")
-
-
-@app.post("/predict", response_model=PredictResponse)
+@app.post("/predict", response_model=PredictResponse, tags=["Prediction"])
 def predict(req: PredictRequest):
     """
     Predict property price based on features.
@@ -257,12 +255,11 @@ def predict(req: PredictRequest):
     
     print(f"All model predictions: {model_preds}")
     
-    # Filter out None values
+    # Filter out None values for ensemble calculation
     valid_preds = {k: v for k, v in model_preds.items() if v is not None}
     
     if not valid_preds:
         raise HTTPException(status_code=500, detail="All models failed to produce valid predictions")
-    
     
     # Calculate ensemble or use selected model
     if model_choice == 'ensemble':
@@ -284,25 +281,23 @@ def predict(req: PredictRequest):
     
     if np.isnan(ensemble_price) or np.isinf(ensemble_price):
         raise HTTPException(status_code=500, detail="Prediction resulted in invalid value")
-    price = ensemble_price
     
-
-    price_range = {"min": price * 0.95, "max": price * 1.05}
+    price_range = {"min": ensemble_price * 0.95, "max": ensemble_price * 1.05}
     clean_preds = {k: (round(v, 2) if v is not None else 0.0) for k, v in model_preds.items()}
     
     return PredictResponse(
-        predicted_price=round(price, 2),
+        predicted_price=round(ensemble_price, 2),
         price_range={"min": round(price_range['min'], 2), "max": round(price_range['max'], 2)},
         model_predictions=clean_preds,
         ensemble_weights=weights
     )
 
-
-@app.get("/")
+@app.get("/", tags=["System"])
 def root():
     """Root endpoint with API information and available endpoints"""
     return {
         "message": "Property Valuation API", 
+        "version": VERSION,
         "documentation": "/docs",
         "endpoints": ["/predict", "/models/performance", "/features/importance", "/data/summary"]
     }

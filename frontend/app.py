@@ -1,10 +1,10 @@
-import os
+import streamlit as st
 import requests
 import pandas as pd
-import streamlit as st
-import plotly.express as px
 import numpy as np
+import plotly.express as px
 from typing import Dict, Any
+import os
 
 API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
 
@@ -107,14 +107,13 @@ def model_performance_page():
         figw = px.bar(w_df, x='model', y='weight', title='Ensemble Weight Distribution')
         st.plotly_chart(figw, use_container_width=True)
 
-
 def predict_page():
     st.markdown('<div class="main-header">🧮 Instant Valuation</div>', unsafe_allow_html=True)
     st.info("Adjust parameters to estimate property price (range ±5%).")
     
     model_choice = st.selectbox(
         "Select Model", 
-        ["random_forest", "xgboost", "lightgbm"],
+        ["ensemble", "random_forest", "xgboost", "lightgbm"],
         help="Choose which model to use for prediction"
     )
     
