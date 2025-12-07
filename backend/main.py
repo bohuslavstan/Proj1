@@ -155,12 +155,67 @@ class PredictRequest(BaseModel):
     furnishingstatus: str = Field(..., pattern='^(furnished|semi-furnished|unfurnished)$', description="Furnishing status", examples=["semi-furnished"])
     model_choice: Optional[str] = Field(default="random_forest", description="Model to use: random_forest, xgboost, lightgbm")
 
+
 class PredictResponse(BaseModel):
     model_config = ConfigDict(protected_namespaces=())
     
     predicted_price: float = Field(..., description="Final prediction")
     price_range: Dict[str, float] = Field(..., description="Price range (±5%)")
     model_predictions: Dict[str, float] = Field(..., description="Individual model predictions")
+
+@app.post("/predict", response_model=PredictResponse)
+def predict(req):
+    if not loaded_models:
+        raise HTTPException(status_code=503, detail="Models not loaded. Train first.")
+    
+    input_dict = req.dict()
+    model_choice = input_dict.pop('model_choice', 'ensemble')
+    
+    # Validate model choice
+    if model_choice not in ['random_forest', 'xgboost', 'lightgbm', 'ensemble']:
+        raise HTTPException(status_code=400, detail=f"Invalid model choice: {model_choice}")
+    
+    df_input = prepare_dataframe(input_dict)
+    model_preds = {}
+    for name, model in loaded_models.items():
+        if name == 'ensemble':
+            continue
+        try:
+            pred = model.predict(df_input)[0]
+            print(f"Model {name} prediction: {pred}, type: {type(pred)}, isnan: {np.isnan(pred)}, isinf: {np.isinf(pred)}")
+            # Check for invalid values
+            if np.isnan(pred) or np.isinf(pred):
+                print(f"Model {name} produced invalid prediction: {pred}")
+                model_preds[name] = None
+            else:
+                model_preds[name] = float(pred)
+        except Exception as e:
+            print(f"Model {name} prediction failed: {e}")
+            model_preds[name] = None
+    
+    print(f"All model predictions: {model_preds}")
+    
+    # Filter out None values
+    valid_preds = {k: v for k, v in model_preds.items() if v is not None}
+    
+    if not valid_preds:
+        raise HTTPException(status_code=500, detail="All models failed to produce valid predictions")
+    
+    
+    # Use specific model
+    if model_choice not in valid_preds:
+        raise HTTPException(status_code=500, detail=f"Model {model_choice} failed to produce valid prediction")
+    price = valid_preds[model_choice]
+    
+
+    price_range = {"min": price * 0.95, "max": price * 1.05}
+    clean_preds = {k: (round(v, 2) if v is not None else 0.0) for k, v in model_preds.items()}
+    
+    return PredictResponse(
+        predicted_price=round(price, 2),
+        price_range={"min": round(price_range['min'], 2), "max": round(price_range['max'], 2)},
+        model_predictions=clean_preds,
+    )
 
 
 @app.get("/")
