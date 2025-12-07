@@ -90,3 +90,59 @@ def model_performance_page():
         imp_df = pd.DataFrame({"feature": list(imp_map.keys()), "importance": list(imp_map.values())})
         fig = px.bar(imp_df.sort_values('importance', ascending=False).head(15), x='importance', y='feature', orientation='h')
         st.plotly_chart(fig, use_container_width=True)
+
+def predict_page():
+    st.markdown('<div class="main-header">🧮 Instant Valuation</div>', unsafe_allow_html=True)
+    st.info("Adjust parameters to estimate property price (range ±5%).")
+    
+    model_choice = st.selectbox(
+        "Select Model", 
+        ["random_forest", "xgboost", "lightgbm"],
+        help="Choose which model to use for prediction"
+    )
+    
+    with st.form("predict_form"):
+        col1, col2 = st.columns(2)
+        with col1:
+            area = st.number_input("Area (sqft)", min_value=500, max_value=20000, value=7500, step=50)
+            bedrooms = st.number_input("Bedrooms", min_value=1, max_value=10, value=3, step=1)
+            bathrooms = st.number_input("Bathrooms", min_value=1, max_value=10, value=2, step=1)
+        with col2:
+            stories = st.number_input("Stories", min_value=1, max_value=5, value=2, step=1)
+            parking = st.number_input("Parking Spots", min_value=0, max_value=5, value=2, step=1)
+        mainroad = st.selectbox("Main Road", ["yes", "no"])
+        guestroom = st.selectbox("Guest Room", ["yes", "no"])
+        basement = st.selectbox("Basement", ["yes", "no"])
+        hotwaterheating = st.selectbox("Hot Water Heating", ["yes", "no"])
+        airconditioning = st.selectbox("Air Conditioning", ["yes", "no"])
+        prefarea = st.selectbox("Preferred Area", ["yes", "no"])
+        furnishingstatus = st.selectbox("Furnishing Status", ["furnished", "semi-furnished", "unfurnished"])
+        submitted = st.form_submit_button("Predict Price", type="primary")
+    
+    if submitted:
+        payload = {
+            "area": area,
+            "bedrooms": bedrooms,
+            "bathrooms": bathrooms,
+            "stories": stories,
+            "mainroad": mainroad,
+            "guestroom": guestroom,
+            "basement": basement,
+            "hotwaterheating": hotwaterheating,
+            "airconditioning": airconditioning,
+            "parking": parking,
+            "prefarea": prefarea,
+            "furnishingstatus": furnishingstatus,
+            "model_choice": model_choice
+        }
+        result = post_json("/predict", payload)
+        if result:
+            price = result['predicted_price']
+            rng = result['price_range']
+            st.success(f"Estimated Price (using {model_choice}): ₹ {price:,.0f}")
+            st.write(f"Range (95%-105%): ₹ {rng['min']:,.0f} - ₹ {rng['max']:,.0f}")
+            model_preds = result.get('model_predictions', {})
+            if model_preds:
+                mp_df = pd.DataFrame({"model": list(model_preds.keys()), "price": list(model_preds.values())})
+                fig = px.bar(mp_df, x='model', y='price', title='Model Predictions')
+                st.plotly_chart(fig, use_container_width=True)
