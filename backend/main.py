@@ -116,7 +116,8 @@ def prepare_dataframe(payload):
     
     # Apply same feature engineering as in training - MUST BE IN SAME ORDER
     # First create engineered features
-    df['price_per_sqft'] = df['price'] / df['area'].replace(0, np.nan)
+    df['price_per_sqft'] = 0  # Placeholder since we don't have price yet
+    # df['price_per_sqft'] = df['price'] / df['area'].replace(0, np.nan)
     df['bath_per_bed'] = df['bathrooms'] / df['bedrooms'].replace(0, np.nan)
     df['rooms_total'] = df['bedrooms'] + df['bathrooms']
     
