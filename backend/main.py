@@ -1,4 +1,7 @@
 import os
+import pandas as pd
+import json
+import joblib
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -28,3 +31,43 @@ DATA_PATH = os.path.join(os.path.dirname(__file__), "Housing.csv")
 loaded_models = {}
 metrics = {}
 feature_importance = {}
+preprocessor_features = None
+
+def safe_load_artifacts():
+    global loaded_models, metrics, feature_importance, preprocessor_features
+    if not os.path.isdir(ARTIFACT_DIR):
+        return
+    # Load pipelines
+    for name, fname in MODEL_FILES.items():
+        fpath = os.path.join(ARTIFACT_DIR, fname)
+        if os.path.isfile(fpath) and fname.endswith('.pkl'):
+            try:
+                loaded_models[name] = joblib.load(fpath)
+            except Exception:
+                pass
+    # Load metrics
+    mpath = os.path.join(ARTIFACT_DIR, METRICS_FILE)
+    if os.path.isfile(mpath):
+        try:
+            with open(mpath, 'r', encoding='utf-8') as f:
+                metrics = json.load(f)
+        except Exception:
+            metrics = {}
+    # Load feature importance
+    fipath = os.path.join(ARTIFACT_DIR, IMPORTANCE_FILE)
+    if os.path.isfile(fipath):
+        try:
+            with open(fipath, 'r', encoding='utf-8') as f:
+                feature_importance = json.load(f)
+        except Exception:
+            feature_importance = {}
+    # Determine numeric/categorical features for validation
+    if os.path.isfile(DATA_PATH):
+        try:
+            df = pd.read_csv(DATA_PATH)
+            preprocessor_features = [c for c in df.columns if c != 'price']
+        except Exception:
+            preprocessor_features = None
+
+safe_load_artifacts()
+
