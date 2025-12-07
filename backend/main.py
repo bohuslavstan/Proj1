@@ -164,7 +164,7 @@ class PredictResponse(BaseModel):
     model_predictions: Dict[str, float] = Field(..., description="Individual model predictions")
 
 @app.post("/predict", response_model=PredictResponse)
-def predict(req):
+def predict(req: PredictRequest):
     if not loaded_models:
         raise HTTPException(status_code=503, detail="Models not loaded. Train first.")
     
@@ -226,3 +226,7 @@ def root():
         "documentation": "/docs",
         "endpoints": ["/predict", "/models/performance", "/features/importance", "/data/summary"]
     }
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)
