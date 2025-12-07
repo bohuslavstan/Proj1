@@ -136,3 +136,11 @@ def prepare_dataframe(payload):
     
     return df
 
+@app.get("/")
+def root():
+    """Root endpoint with API information and available endpoints"""
+    return {
+        "message": "Property Valuation API", 
+        "documentation": "/docs",
+        "endpoints": ["/predict", "/models/performance", "/features/importance", "/data/summary"]
+    }
