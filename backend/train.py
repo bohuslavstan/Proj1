@@ -1,5 +1,6 @@
 import os
-import pd
+import pandas as pd
+import numpy as np
 
 BASE_DIR = os.path.dirname(__file__)
 DATA_PATH = os.path.join(BASE_DIR, 'Housing.csv')
