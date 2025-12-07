@@ -2,7 +2,7 @@ import os
 import pandas as pd
 import json
 import joblib
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
@@ -75,3 +75,14 @@ safe_load_artifacts()
 def health():
     return {"status": "ok", "models_loaded": list(loaded_models.keys())}
 
+@app.get("/models/performance")
+def get_performance():
+    if not metrics:
+        raise HTTPException(status_code=404, detail="Metrics not available. Train models first.")
+    return metrics
+
+@app.get("/features/importance")
+def get_importance():
+    if not feature_importance:
+        raise HTTPException(status_code=404, detail="Feature importance not available. Train models first.")
+    return feature_importance
