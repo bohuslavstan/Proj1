@@ -166,4 +166,11 @@ def train_models(df: pd.DataFrame):
 
     return metrics, importance
 
-
+if __name__ == '__main__':
+    if not os.path.isfile(DATA_PATH):
+        raise FileNotFoundError(f'Dataset not found at {DATA_PATH}')
+    df = load_data(DATA_PATH)
+    df = feature_engineering(df)
+    metrics, importance = train_models(df)
+    print('Training complete.')
+    print(json.dumps(metrics, indent=2))
