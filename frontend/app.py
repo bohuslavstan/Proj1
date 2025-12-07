@@ -65,3 +65,28 @@ def data_overview_page():
         corr = corr_df.corr()
         fig = px.imshow(corr, text_auto=True, aspect="auto", title="Feature Correlations")
         st.plotly_chart(fig, use_container_width=True)
+
+def model_performance_page():
+    st.markdown('<div class="main-header">📈 Model Performance</div>', unsafe_allow_html=True)
+    metrics = load_metrics()
+    importance = load_importance()
+    if not metrics:
+        st.warning("Metrics unavailable. Run training.")
+        return
+    # Metrics table
+    perf_rows = []
+    for name, vals in metrics.items():
+        row = {"model": name}
+        row.update({k: v for k, v in vals.items() if k != 'weights'})
+        perf_rows.append(row)
+    perf_df = pd.DataFrame(perf_rows)
+    st.subheader("Performance Metrics")
+    st.dataframe(perf_df, use_container_width=True)
+    # Feature importance
+    if importance:
+        st.subheader("Feature Importance (Aggregated)")
+        model_choice = st.selectbox("Select model", list(importance.keys()))
+        imp_map = importance.get(model_choice, {})
+        imp_df = pd.DataFrame({"feature": list(imp_map.keys()), "importance": list(imp_map.values())})
+        fig = px.bar(imp_df.sort_values('importance', ascending=False).head(15), x='importance', y='feature', orientation='h')
+        st.plotly_chart(fig, use_container_width=True)
