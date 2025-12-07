@@ -97,24 +97,28 @@ def safe_load_artifacts():
 
 safe_load_artifacts()
 
-@app.get("/health")
+@app.get("/health", tags=["System"])
 def health():
+    """Check API health status and loaded models"""
     return {"status": "ok", "models_loaded": list(loaded_models.keys())}
 
-@app.get("/models/performance")
+@app.get("/models/performance", tags=["Analytics"])
 def get_performance():
+    """Get performance metrics for all trained models"""
     if not metrics:
         raise HTTPException(status_code=404, detail="Metrics not available. Train models first.")
     return metrics
 
-@app.get("/features/importance")
+@app.get("/features/importance", tags=["Analytics"])
 def get_importance():
+    """Get feature importance for each model"""
     if not feature_importance:
         raise HTTPException(status_code=404, detail="Feature importance not available. Train models first.")
     return feature_importance
 
-@app.get("/data/summary")
+@app.get("/data/summary", tags=["Data"])
 def data_summary():
+    """Get dataset summary statistics"""
     if not os.path.isfile(DATA_PATH):
         raise HTTPException(status_code=404, detail="Dataset not found")
     df = pd.read_csv(DATA_PATH)
@@ -126,8 +130,9 @@ def data_summary():
     }
     return summary
 
-@app.get("/data/head")
+@app.get("/data/head", tags=["Data"])
 def data_head(n: int = None):
+    """Get first N rows of the dataset"""
     if not os.path.isfile(DATA_PATH):
         raise HTTPException(status_code=404, detail="Dataset not found")
     df = pd.read_csv(DATA_PATH)
@@ -189,6 +194,30 @@ class PredictResponse(BaseModel):
 
 @app.post("/predict", response_model=PredictResponse)
 def predict(req: PredictRequest):
+    """
+    Predict property price based on features.
+    
+    Returns predictions from all models plus a weighted ensemble prediction.
+    The price range represents ±5% variance.
+    
+    **Example Request:**
+    ```json
+    {
+      "area": 7500,
+      "bedrooms": 3,
+      "bathrooms": 2,
+      "stories": 2,
+      "mainroad": "yes",
+      "guestroom": "no",
+      "basement": "yes",
+      "hotwaterheating": "no",
+      "airconditioning": "yes",
+      "parking": 2,
+      "prefarea": "yes",
+      "furnishingstatus": "semi-furnished"
+    }
+    ```
+    """
     if not loaded_models:
         raise HTTPException(status_code=503, detail="Models not loaded. Train first.")
     
