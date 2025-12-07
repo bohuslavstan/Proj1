@@ -155,6 +155,13 @@ class PredictRequest(BaseModel):
     furnishingstatus: str = Field(..., pattern='^(furnished|semi-furnished|unfurnished)$', description="Furnishing status", examples=["semi-furnished"])
     model_choice: Optional[str] = Field(default="random_forest", description="Model to use: random_forest, xgboost, lightgbm")
 
+class PredictResponse(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+    
+    predicted_price: float = Field(..., description="Final prediction")
+    price_range: Dict[str, float] = Field(..., description="Price range (±5%)")
+    model_predictions: Dict[str, float] = Field(..., description="Individual model predictions")
+
 
 @app.get("/")
 def root():
