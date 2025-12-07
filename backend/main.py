@@ -8,7 +8,30 @@ import numpy as np
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, Dict
 
+APP_TITLE = "Property Valuation API"
+VERSION = "1.0.0"
+DESCRIPTION = """
+🏠 **Property Valuation API** - Automated residential property price estimation.
+
+## Features
+
+* **Instant Predictions**: Get property valuations within seconds
+* **Multiple Models**: Random Forest, XGBoost, LightGBM + Ensemble
+* **Performance Metrics**: MAE, RMSE, R², MAPE for each model
+* **Feature Importance**: Understand which features drive prices
+* **Data Exploration**: Browse dataset statistics and samples
+
+## Accuracy
+
+Target: **5-7% MAPE** (Mean Absolute Percentage Error)
+
+Models are trained on the Kaggle Housing Price Prediction dataset.
+"""
+
 app = FastAPI(
+    title=APP_TITLE, 
+    version=VERSION,
+    description=DESCRIPTION,
     docs_url="/docs",
     redoc_url="/redoc"
 )
