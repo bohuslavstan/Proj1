@@ -34,3 +34,124 @@ def get_preprocessor(df: pd.DataFrame):
         ('cat', OneHotEncoder(handle_unknown='ignore'), categorical_features)
     ])
     return preprocessor, numeric_features, categorical_features
+
+def train_models(df: pd.DataFrame):
+    target = 'price'
+    X = df.drop(columns=[target])
+    y = df[target]
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=TEST_SIZE, random_state=RANDOM_STATE)
+
+    preprocessor, num_feats, cat_feats = get_preprocessor(df)
+
+    models = {}
+
+    rf = RandomForestRegressor(
+        n_estimators=300,
+        max_depth=15,
+        min_samples_split=5,
+        min_samples_leaf=2,
+        random_state=RANDOM_STATE,
+        n_jobs=-1
+    )
+    rf_pipeline = Pipeline([
+        ('prep', preprocessor),
+        ('regressor', rf)
+    ])
+    rf_pipeline.fit(X_train, y_train)
+    models['random_forest'] = rf_pipeline
+
+    xgb_model = xgb.XGBRegressor(
+        n_estimators=800,
+        max_depth=6,
+        learning_rate=0.05,
+        subsample=0.8,
+        colsample_bytree=0.8,
+        random_state=RANDOM_STATE,
+        n_jobs=-1,
+        reg_lambda=1.0
+    )
+    xgb_pipeline = Pipeline([
+        ('prep', preprocessor),
+        ('regressor', xgb_model)
+    ])
+    xgb_pipeline.fit(X_train, y_train)
+    models['xgboost'] = xgb_pipeline
+
+    lgbm_model = lgb.LGBMRegressor(
+        n_estimators=800,
+        max_depth=-1,
+        learning_rate=0.05,
+        subsample=0.8,
+        colsample_bytree=0.8,
+        random_state=RANDOM_STATE
+    )
+    lgbm_pipeline = Pipeline([
+        ('prep', preprocessor),
+        ('regressor', lgbm_model)
+    ])
+    lgbm_pipeline.fit(X_train, y_train)
+    models['lightgbm'] = lgbm_pipeline
+
+    # Evaluate each model
+    metrics = {}
+    preds_test_all = {}
+
+    for name, pipe in models.items():
+        preds = pipe.predict(X_test)
+        mae = mean_absolute_error(y_test, preds)
+        rmse = mean_squared_error(y_test, preds, squared=False)
+        r2 = r2_score(y_test, preds)
+        mape = np.mean(np.abs((y_test - preds) / y_test)) * 100
+        metrics[name] = {
+            'MAE': round(mae, 2),
+            'RMSE': round(rmse, 2),
+            'R2': round(r2, 4),
+            'MAPE_%': round(mape, 2)
+        }
+        preds_test_all[name] = preds
+
+    # Feature importance aggregation
+    importance = {}
+    for name, pipe in models.items():
+        reg = pipe.named_steps['regressor']
+        try:
+            raw_importances = reg.feature_importances_
+        except AttributeError:
+            continue
+        # Get transformed feature names
+        prep = pipe.named_steps['prep']
+        num_feats = prep.transformers_[0][2]
+        cat_feats = prep.transformers_[1][2]
+        encoder: OneHotEncoder = prep.named_transformers_['cat']
+        cat_expanded = []
+        for feat, cats in zip(cat_feats, encoder.categories_):
+            for c in cats:
+                cat_expanded.append(f"{feat}={c}")
+        all_feature_names = list(num_feats) + cat_expanded
+        # Map importances
+        mapped = dict(zip(all_feature_names, raw_importances))
+        # Aggregate categorical back to original feature
+        aggregated = {}
+        for f, imp in mapped.items():
+            if '=' in f:
+                root = f.split('=')[0]
+                aggregated[root] = aggregated.get(root, 0) + imp
+            else:
+                aggregated[f] = aggregated.get(f, 0) + imp
+        # Normalize aggregated
+        total_imp = sum(aggregated.values()) or 1.0
+        aggregated_norm = {k: round(v/total_imp, 4) for k, v in aggregated.items()}
+        importance[name] = dict(sorted(aggregated_norm.items(), key=lambda x: x[1], reverse=True))
+
+    # Persist artifacts
+    joblib.dump(models['random_forest'], os.path.join(ARTIFACT_DIR, 'rf_pipeline.pkl'))
+    joblib.dump(models['xgboost'], os.path.join(ARTIFACT_DIR, 'xgb_pipeline.pkl'))
+    joblib.dump(models['lightgbm'], os.path.join(ARTIFACT_DIR, 'lgbm_pipeline.pkl'))
+    with open(os.path.join(ARTIFACT_DIR, 'metrics.json'), 'w', encoding='utf-8') as f:
+        json.dump(metrics, f, indent=2)
+    with open(os.path.join(ARTIFACT_DIR, 'feature_importance.json'), 'w', encoding='utf-8') as f:
+        json.dump(importance, f, indent=2)
+
+    return metrics, importance
+
+
