@@ -145,7 +145,7 @@ def data_head(n: int = None):
     df = pd.read_csv(DATA_PATH)
     return json.loads(df.head(n).to_json(orient='records'))
 
-def prepare_dataframe(payload: Dict[str, Any]) -> pd.DataFrame:
+def _prepare_dataframe(payload: Dict[str, Any]) -> pd.DataFrame:
     """Prepare input dataframe with feature engineering"""
     df = pd.DataFrame([payload])
     
@@ -237,7 +237,7 @@ def predict(req: PredictRequest):
     if model_choice not in ['random_forest', 'xgboost', 'lightgbm', 'ensemble']:
         raise HTTPException(status_code=400, detail=f"Invalid model choice: {model_choice}")
     
-    df_input = prepare_dataframe(input_dict)
+    df_input = _prepare_dataframe(input_dict)
     model_preds = {}
     for name, model in loaded_models.items():
         if name == 'ensemble':
