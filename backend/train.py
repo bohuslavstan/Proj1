@@ -122,6 +122,28 @@ def train_models(df: pd.DataFrame):
         }
         preds_test_all[name] = preds
 
+    # Ensemble weights (inverse RMSE)
+    rmse_values = {k: v['RMSE'] for k, v in metrics.items()}
+    inv = {k: 1.0 / v for k, v in rmse_values.items()}
+    total_inv = sum(inv.values())
+    weights = {k: round(v / total_inv, 4) for k, v in inv.items()}
+
+    # Build ensemble prediction for test set
+    ensemble_preds = np.zeros_like(list(preds_test_all.values())[0])
+    for name, preds in preds_test_all.items():
+        ensemble_preds += preds * weights[name]
+    ensemble_mae = mean_absolute_error(y_test, ensemble_preds)
+    ensemble_rmse = mean_squared_error(y_test, ensemble_preds, squared=False)
+    ensemble_r2 = r2_score(y_test, ensemble_preds)
+    ensemble_mape = np.mean(np.abs((y_test - ensemble_preds) / y_test)) * 100
+    metrics['ensemble'] = {
+        'MAE': round(ensemble_mae, 2),
+        'RMSE': round(ensemble_rmse, 2),
+        'R2': round(ensemble_r2, 4),
+        'MAPE_%': round(ensemble_mape, 2),
+        'weights': weights
+    }
+
     # Feature importance aggregation
     importance = {}
     for name, pipe in models.items():
@@ -163,6 +185,8 @@ def train_models(df: pd.DataFrame):
         json.dump(metrics, f, indent=2)
     with open(os.path.join(ARTIFACT_DIR, 'feature_importance.json'), 'w', encoding='utf-8') as f:
         json.dump(importance, f, indent=2)
+    with open(os.path.join(ARTIFACT_DIR, 'ensemble_meta.json'), 'w', encoding='utf-8') as f:
+        json.dump({'weights': weights}, f, indent=2)
 
     return metrics, importance
 

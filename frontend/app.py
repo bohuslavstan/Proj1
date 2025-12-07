@@ -100,6 +100,13 @@ def model_performance_page():
         imp_df = pd.DataFrame({"feature": list(imp_map.keys()), "importance": list(imp_map.values())})
         fig = px.bar(imp_df.sort_values('importance', ascending=False).head(15), x='importance', y='feature', orientation='h')
         st.plotly_chart(fig, use_container_width=True)
+    if 'ensemble' in metrics:
+        st.subheader("Ensemble Weights")
+        weights = metrics['ensemble'].get('weights', {})
+        w_df = pd.DataFrame({"model": list(weights.keys()), "weight": list(weights.values())})
+        figw = px.bar(w_df, x='model', y='weight', title='Ensemble Weight Distribution')
+        st.plotly_chart(figw, use_container_width=True)
+
 
 def predict_page():
     st.markdown('<div class="main-header">🧮 Instant Valuation</div>', unsafe_allow_html=True)
@@ -156,6 +163,11 @@ def predict_page():
                 mp_df = pd.DataFrame({"model": list(model_preds.keys()), "price": list(model_preds.values())})
                 fig = px.bar(mp_df, x='model', y='price', title='Model Predictions')
                 st.plotly_chart(fig, use_container_width=True)
+            if result.get('ensemble_weights'):
+                w = result['ensemble_weights']
+                w_df = pd.DataFrame({"model": list(w.keys()), "weight": list(w.values())})
+                figw = px.bar(w_df, x='model', y='weight', title='Ensemble Weights')
+                st.plotly_chart(figw, use_container_width=True)
 
 def about_page():
     st.markdown('<div class="main-header">ℹ️ About</div>', unsafe_allow_html=True)

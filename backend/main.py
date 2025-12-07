@@ -49,6 +49,7 @@ MODEL_FILES = {
     "random_forest": "rf_pipeline.pkl",
     "xgboost": "xgb_pipeline.pkl",
     "lightgbm": "lgbm_pipeline.pkl",
+    "ensemble": "ensemble_meta.json"
 }
 METRICS_FILE = "metrics.json"
 IMPORTANCE_FILE = "feature_importance.json"
@@ -69,6 +70,12 @@ def safe_load_artifacts():
         if os.path.isfile(fpath) and fname.endswith('.pkl'):
             try:
                 loaded_models[name] = joblib.load(fpath)
+            except Exception:
+                pass
+        elif name == 'ensemble' and os.path.isfile(fpath):
+            try:
+                with open(fpath, 'r', encoding='utf-8') as f:
+                    loaded_models[name] = json.load(f)
             except Exception:
                 pass
     # Load metrics
@@ -182,7 +189,7 @@ class PredictRequest(BaseModel):
     parking: int = Field(..., ge=0, le=5, description="Number of parking spots", examples=[2])
     prefarea: str = Field(..., pattern='^(yes|no)$', description="In preferred area (yes/no)", examples=["yes"])
     furnishingstatus: str = Field(..., pattern='^(furnished|semi-furnished|unfurnished)$', description="Furnishing status", examples=["semi-furnished"])
-    model_choice: Optional[str] = Field(default="random_forest", description="Model to use: random_forest, xgboost, lightgbm")
+    model_choice: Optional[str] = Field(default="ensemble", description="Model to use: random_forest, xgboost, lightgbm, or ensemble")
 
 
 class PredictResponse(BaseModel):
@@ -191,6 +198,8 @@ class PredictResponse(BaseModel):
     predicted_price: float = Field(..., description="Final prediction")
     price_range: Dict[str, float] = Field(..., description="Price range (±5%)")
     model_predictions: Dict[str, float] = Field(..., description="Individual model predictions")
+    ensemble_weights: Optional[Dict[str, float]] = Field(None, description="Model weights in ensemble")
+
 
 @app.post("/predict", response_model=PredictResponse)
 def predict(req: PredictRequest):
@@ -255,10 +264,27 @@ def predict(req: PredictRequest):
         raise HTTPException(status_code=500, detail="All models failed to produce valid predictions")
     
     
-    # Use specific model
-    if model_choice not in valid_preds:
-        raise HTTPException(status_code=500, detail=f"Model {model_choice} failed to produce valid prediction")
-    price = valid_preds[model_choice]
+    # Calculate ensemble or use selected model
+    if model_choice == 'ensemble':
+        ensemble_meta = loaded_models.get('ensemble')
+        if ensemble_meta and valid_preds:
+            weights = ensemble_meta.get('weights', {})
+            valid_weights = {k: weights.get(k, 0) for k in valid_preds.keys()}
+            total_w = sum(valid_weights.values()) or 1.0
+            ensemble_price = sum(valid_preds[k] * valid_weights[k] for k in valid_preds.keys()) / total_w
+        else:
+            ensemble_price = float(np.mean(list(valid_preds.values())))
+            weights = None
+    else:
+        # Use specific model
+        if model_choice not in valid_preds:
+            raise HTTPException(status_code=500, detail=f"Model {model_choice} failed to produce valid prediction")
+        ensemble_price = valid_preds[model_choice]
+        weights = {model_choice: 1.0}
+    
+    if np.isnan(ensemble_price) or np.isinf(ensemble_price):
+        raise HTTPException(status_code=500, detail="Prediction resulted in invalid value")
+    price = ensemble_price
     
 
     price_range = {"min": price * 0.95, "max": price * 1.05}
@@ -268,6 +294,7 @@ def predict(req: PredictRequest):
         predicted_price=round(price, 2),
         price_range={"min": round(price_range['min'], 2), "max": round(price_range['max'], 2)},
         model_predictions=clean_preds,
+        ensemble_weights=weights
     )
 
 
