@@ -7,6 +7,15 @@ import numpy as np
 
 API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
 
+st.set_page_config(page_title="🏠 Property Valuation Dashboard", page_icon="🏠", layout="wide")
+
+st.markdown("""
+<style>
+.main-header {font-size:2.5rem;font-weight:700;text-align:center;margin-bottom:1rem;}
+.subheader {color:#2E86AB;font-weight:600;}
+</style>
+""", unsafe_allow_html=True)
+
 @st.cache_data(ttl=300)
 def fetch_json(endpoint: str):
     try:
