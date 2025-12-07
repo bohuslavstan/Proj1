@@ -146,3 +146,16 @@ def predict_page():
                 mp_df = pd.DataFrame({"model": list(model_preds.keys()), "price": list(model_preds.values())})
                 fig = px.bar(mp_df, x='model', y='price', title='Model Predictions')
                 st.plotly_chart(fig, use_container_width=True)
+
+def about_page():
+    st.markdown('<div class="main-header">ℹ️ About</div>', unsafe_allow_html=True)
+    st.write("""
+    This Proof-of-Concept demonstrates automated residential property valuation using an ensemble of tree-based models (Random Forest, XGBoost, LightGBM). 
+    Target accuracy: predictions within 5–7% of market value.
+    Components:
+    • Data ingestion and feature engineering
+    • Multiple model training and evaluation
+    • Weighted ensemble for robust estimates
+    • REST API (FastAPI) for prediction & analytics
+    • Interactive Streamlit dashboard for exploration & valuation
+    """)
