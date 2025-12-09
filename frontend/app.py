@@ -17,9 +17,6 @@ st.markdown("""
     font-weight: 800;
     text-align: center;
     margin-bottom: 1.5rem;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
 }
 .subheader {
     color: #6366f1;
@@ -73,7 +70,7 @@ def load_importance():
     return fetch_json("/features/importance") or {}
 
 def data_overview_page():
-    st.markdown('<div class="main-header">📊 Property Data Overview</div>', unsafe_allow_html=True)
+    st.markdown('<div class="main-header">🏠 Property Data Overview</div>', unsafe_allow_html=True)
     head_df = load_dataset_head()
     if head_df.empty:
         st.warning("⚠️ Dataset not available. Train models first.")
@@ -97,7 +94,7 @@ def data_overview_page():
         st.plotly_chart(fig, use_container_width=True)
 
 def model_performance_page():
-    st.markdown('<div class="main-header">🎯 Model Performance</div>', unsafe_allow_html=True)
+    st.markdown('<div class="main-header">📈 Model Performance</div>', unsafe_allow_html=True)
     metrics = load_metrics()
     importance = load_importance()
     if not metrics:
@@ -131,7 +128,7 @@ def model_performance_page():
         st.plotly_chart(figw, use_container_width=True)
 
 def predict_page():
-    st.markdown('<div class="main-header">💰 Property Price Calculator</div>', unsafe_allow_html=True)
+    st.markdown('<div class="main-header">🧮 Property Price Calculator</div>', unsafe_allow_html=True)
     st.info("🎯 Adjust parameters to estimate property value (accuracy ±5%)")
     
     model_choice = st.selectbox(
@@ -143,20 +140,20 @@ def predict_page():
     with st.form("predict_form"):
         col1, col2 = st.columns(2)
         with col1:
-            area = st.number_input("📏 Площа (кв. фути)", min_value=500, max_value=20000, value=7500, step=50)
-            bedrooms = st.number_input("🛏️ Спальні", min_value=1, max_value=10, value=3, step=1)
-            bathrooms = st.number_input("🚿 Ванні кімнати", min_value=1, max_value=10, value=2, step=1)
+            area = st.number_input("📏 Area (sqft)", min_value=500, max_value=20000, value=7500, step=50)
+            bedrooms = st.number_input("🛏️ Bedrooms", min_value=1, max_value=10, value=3, step=1)
+            bathrooms = st.number_input("🚿 Bathrooms", min_value=1, max_value=10, value=2, step=1)
         with col2:
-            stories = st.number_input("🏢 Поверхи", min_value=1, max_value=5, value=2, step=1)
-            parking = st.number_input("🚗 Паркомісця", min_value=0, max_value=5, value=2, step=1)
-        mainroad = st.selectbox("🛣️ Головна дорога", ["yes", "no"])
-        guestroom = st.selectbox("👥 Гостьова кімната", ["yes", "no"])
-        basement = st.selectbox("🏚️ Підвал", ["yes", "no"])
-        hotwaterheating = st.selectbox("♨️ Гаряче водопостачання", ["yes", "no"])
-        airconditioning = st.selectbox("❄️ Кондиціонер", ["yes", "no"])
-        prefarea = st.selectbox("⭐ Престижний район", ["yes", "no"])
-        furnishingstatus = st.selectbox("🛋️ Стан меблювання", ["furnished", "semi-furnished", "unfurnished"])
-        submitted = st.form_submit_button("💎 Розрахувати вартість", type="primary")
+            stories = st.number_input("🏢 Stories", min_value=1, max_value=5, value=2, step=1)
+            parking = st.number_input("🚗 Parking Spots", min_value=0, max_value=5, value=2, step=1)
+        mainroad = st.selectbox("🛣️ Main Road", ["yes", "no"])
+        guestroom = st.selectbox("👥 Guest Room", ["yes", "no"])
+        basement = st.selectbox("🏚️ Basement", ["yes", "no"])
+        hotwaterheating = st.selectbox("♨️ Hot Water Heating", ["yes", "no"])
+        airconditioning = st.selectbox("❄️ Air Conditioning", ["yes", "no"])
+        prefarea = st.selectbox("⭐ Preferred Area", ["yes", "no"])
+        furnishingstatus = st.selectbox("🛋️ Furnishing Status", ["furnished", "semi-furnished", "unfurnished"])
+        submitted = st.form_submit_button("💎 Calculate Price", type="primary")
     
     if submitted:
         payload = {
