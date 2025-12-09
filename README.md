@@ -10,55 +10,46 @@ This Proof‑of‑Concept reworks the previous expense tracker into a data scien
 * Exposes REST endpoints for prediction, model performance, feature importance and dataset summary
 * Provides an interactive Streamlit dashboard for exploration & instant valuation
 
-## 📁 Датасет
+## 📁 Dataset
 
-**Джерело**: [Kaggle Housing Price Prediction Dataset](https://www.kaggle.com/datasets/harishkumardatalab/housing-price-prediction)  
-**Файл**: `backend/Housing.csv`
+**Source**: [Kaggle Housing Price Prediction Dataset](https://www.kaggle.com/datasets/harishkumardatalab/housing-price-prediction)  
+**File**: `backend/Housing.csv`
 
-### Характеристики нерухомості:
-- 🏗️ **Структурні**: спальні, ванні кімнати, поверхи, площа
-- 📍 **Локаційні**: головна дорога, престижний район
-- 🎁 **Зручності**: кондиціонер, підвал, гостьова кімната, паркування
-- 🎨 **Стан**: рівень мебльованості
+### Property Features:
+- 🏭 **Structural**: bedrooms, bathrooms, stories, area
+- 📍 **Locational**: main road access, preferred area
+- 🎁 **Amenities**: air conditioning, basement, guest room, parking
+- 🎨 **Condition**: furnishing status
 
-## 🔬 Pipeline Машинного Навчання
+## 🔬 Machine Learning Pipeline
 
-```mermaid
-graph LR
-    A[Завантаження даних] --> B[Feature Engineering]
-    B --> C[Розбиття train/test]
-    C --> D[Препроцесинг]
-    D --> E[Тренування 3 моделей]
-    E --> F[Оцінка метрик]
-    F --> G[Створення ансамблю]
-    G --> H[Збереження моделей]
-```
-
-### Етапи обробки:
-1. 📥 **Завантаження** та створення похідних ознак (`price_per_sqft`, `bath_per_bed`, `rooms_total`)
-2. ✂️ **Розбиття**: 80% тренування / 20% тестування (random_state=42)
-3. 🔧 **Препроцесинг**: StandardScaler (числові) + OneHotEncoder (категоріальні)
-4. 🎓 **Тренування моделей**:
-   - Random Forest: 300 дерев, глибина 15
-   - XGBoost: 800 естиматорів, lr=0.05
-   - LightGBM: 800 естиматорів, lr=0.05
-5. 📈 **Оцінка**: розрахунок MAE, RMSE, R², MAPE
-6. 🎯 **Ансамбль**: зважування за inverse RMSE
-7. 💾 **Збереження** артефактів у `backend/models/`
+### Processing Steps:
+1. 📥 **Data Loading** and derived feature engineering (`price_per_sqft`, `bath_per_bed`, `rooms_total`)
+2. ✂️ **Train/Test Split**: 80% training / 20% testing (random_state=42)
+3. 🔧 **Preprocessing**: StandardScaler (numeric) + OneHotEncoder (categorical)
+4. 🎓 **Model Training**:
+   - Random Forest: 300 trees, max depth 15
+   - XGBoost: 800 estimators, lr=0.05
+   - LightGBM: 800 estimators, lr=0.05
+5. 📈 **Evaluation**: compute MAE, RMSE, R², MAPE
+6. 🎯 **Ensemble**: inverse RMSE weighting
+7. 💾 **Save** artifacts to `backend/models/`
 
 ## 🌐 REST API Endpoints
 
 **Base URL**: `http://localhost:8000`  
-**Документація**: `http://localhost:8000/docs` (Swagger UI)
+**Documentation**: `http://localhost:8000/docs` (Swagger UI)
 
-| Метод | Endpoint | Опис |
-|-------|----------|------|
-| 🟢 GET | `/health` | Статус системи та завантажені моделі |
-| 📊 GET | `/data/summary` | Статистика датасету та розподіл категорій |
-| 📄 GET | `/data/head?n=20` | Перші N записів датасету |
-| 📈 GET | `/models/performance` | Метрики всіх моделей + ансамблю |
-| ⭐ GET | `/features/importance` | Важливість ознак для кожної моделі |
-### 📝 Приклад запиту на прогнозування
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| 🟢 GET | `/health` | System status and loaded models |
+| 📊 GET | `/data/summary` | Dataset statistics and category distribution |
+| 📄 GET | `/data/head?n=20` | First N dataset records |
+| 📈 GET | `/models/performance` | All model metrics + ensemble |
+| ⭐ GET | `/features/importance` | Feature importance per model |
+| 💰 POST | `/predict` | Price prediction (per-model breakdown) |
+
+### 📝 Prediction Request Example
 
 **Schema:**
 ```json
@@ -79,130 +70,195 @@ graph LR
 }
 ```
 
-**cURL команда:**
+**cURL command:**
 ```bash
 curl -X POST http://localhost:8000/predict \
   -H "Content-Type: application/json" \
   -d '{
     "area": 7500,
-## 🖥️ Веб-Інтерфейс (Streamlit)
+    "bedrooms": 3,
+    "bathrooms": 2,
+    "stories": 2,
+    "mainroad": "yes",
+    "guestroom": "no",
+    "basement": "yes",
+    "hotwaterheating": "no",
+    "airconditioning": "yes",
+    "parking": 2,
+    "prefarea": "yes",
+    "furnishingstatus": "semi-furnished",
+    "model_choice": "ensemble"
+  }'
+```
+
+## 🖥️ Web Interface (Streamlit)
 
 **URL**: `http://localhost:8501`
 
-### 📑 Розділи дашборду:
+### 📑 Dashboard Sections:
 
-| Розділ | Опис | Функції |
-|--------|------|---------|
-## 🐳 Запуск через Docker
+| Section | Description | Features |
+|---------|-------------|----------|
+| 📊 **Data Overview** | Dataset exploration | Table view, distributions, correlation heatmap |
+| 🎯 **Performance** | Model analysis | Metrics, feature importance, ensemble weights |
+| 💰 **Calculator** | Interactive estimation | Parameter form → instant prediction |
+| 💡 **About** | Information | Concept and architecture overview |
 
-### 📋 Передумови
+## 🐳 Running with Docker
 
-1. **Встановіть Docker Desktop**:
+### 📋 Prerequisites
+
+1. **Install Docker Desktop**:
    - Windows/Mac: [Download Docker Desktop](https://www.docker.com/products/docker-desktop/)
    - Linux: `sudo apt-get install docker-ce docker-ce-cli containerd.io`
 
-2. **Запустіть Docker Desktop** (для Windows/Mac):
-## 📂 Структура Проєкту
+2. **Start Docker Desktop** (for Windows/Mac):
+   - Open Docker Desktop application
+   - Wait until status shows "Engine running"
+   - Verify Docker is running: `docker --version`
+
+### 🚀 Launch Project
+
+```bash
+# Clone repository (if needed)
+git clone https://github.com/bohuslavstan/Proj1.git
+cd Proj1
+
+# Start containers
+docker compose up --build
+```
+
+**What happens during build:**
+- ⚙️ Installs all dependencies
+- 🎓 Automatically trains models (`train.py`)
+- 🚀 Launches backend (port 8000) and frontend (port 8501)
+
+### 🔧 If Training Fails
+
+```bash
+# Retrain models manually inside container
+docker compose exec backend python train.py
+```
+
+### 🛑 Stop and Cleanup
+
+```bash
+# Stop containers
+docker compose down
+
+# Full cleanup (remove volumes)
+docker compose down -v
+```
+
+## 📂 Project Structure
 
 ```
 Proj1Boh/
-├── 📁 backend/              # FastAPI бекенд
-│   ├── 📊 Housing.csv       # Датасет
-│   ├── 🎓 train.py          # Скрипт тренування
-│   ├── 🌐 main.py           # FastAPI сервер
-│   ├── 📥 download_dataset.py  # Завантаження даних
-│   ├── 📄 requirements.txt  # Python залежності
-│   ├── 🐳 Dockerfile        # Docker образ бекенду
-│   └── 📁 models/           # Збережені моделі (генерується)
+├── 📁 backend/              # FastAPI backend
+│   ├── 📊 Housing.csv       # Dataset
+│   ├── 🎓 train.py          # Training script
+│   ├── 🌐 main.py           # FastAPI server
+│   ├── 📥 download_dataset.py  # Data downloader
+│   ├── 📄 requirements.txt  # Python dependencies
+│   ├── 🐳 Dockerfile        # Backend Docker image
+│   └── 📁 models/           # Saved models (generated)
 │       ├── rf_pipeline.pkl
 │       ├── xgb_pipeline.pkl
 │       ├── lgbm_pipeline.pkl
 │       ├── ensemble_meta.json
-## 📊 Метрики та Точність
+│       ├── metrics.json
+│       └── feature_importance.json
+├── 📁 frontend/             # Streamlit interface
+│   ├── 🎨 app.py            # Streamlit app
+│   ├── 📄 requirements.txt  # Python dependencies
+│   └── 🐳 Dockerfile        # Frontend Docker image
+├── 🐳 docker-compose.yml    # Container orchestration
+└── 📖 README.md             # Documentation
+```
 
-### 🎯 Ключові показники:
+## 📊 Metrics and Accuracy
 
-| Метрика | Опис | Цільове значення |
-|---------|------|------------------|
+### 🎯 Key Metrics:
+
+| Metric | Description | Target Value |
+|--------|-------------|-------------|
 | **MAPE** | Mean Absolute Percentage Error | **5-7%** |
-| **MAE** | Mean Absolute Error | Мінімізувати |
-| **RMSE** | Root Mean Squared Error | Мінімізувати |
-| **R²** | Coefficient of Determination | Максимізувати |
+| **MAE** | Mean Absolute Error | Minimize |
+| **RMSE** | Root Mean Squared Error | Minimize |
+| **R²** | Coefficient of Determination | Maximize |
 
-**Переваги ансамблю**: стабілізація дисперсії між окремими моделями для надійніших прогнозів.
+**Ensemble Advantage**: Stabilizes variance across individual models for more robust predictions.
 
-## 🔒 Валідація та Обмеження
+## 🔒 Validation and Input Bounds
 
-Сервер застосовує розумні обмеження для запобігання некоректним прогнозам:
+Server enforces reasonable ranges to prevent nonsensical predictions:
 
-- 📐 **Площа**: 500-20,000 кв.футів
-- 🛏️ **Спальні**: 1-10
-- 🛁 **Ванні**: 1-10
-- 🏢 **Поверхи**: 1-5
-- 🚗 **Паркування**: 0-5
-│   └── 🐳 Dockerfile        # Docker образ фронтенду
-├── 🐳 docker-compose.yml    # Оркестрація контейнерів
-└── 📖 README.md             # Документація
-```
-**Що відбувається під час збірки:**
-- ⚙️ Встановлюються всі залежності
-- 🎓 Автоматично тренуються моделі (`train.py`)
-- 🚀 Запускаються бекенд (порт 8000) та фронтенд (порт 8501)
+- 📐 **Area**: 500-20,000 sqft
+- 🛏️ **Bedrooms**: 1-10
+- 🛁 **Bathrooms**: 1-10
+- 🏢 **Stories**: 1-5
+- 🚗 **Parking**: 0-5
 
-### 🔧 Якщо тренування не вдалося
+## 💻 Local Development (without Docker)
+
+### Backend (FastAPI)
 
 ```bash
-# Перетренуйте моделі вручну всередині контейнера
-docker compose exec backend python train.py
+# Navigate to backend folder
+cd backend
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Download dataset (if needed)
+python download_dataset.py
+
+# Train models
+python train.py
+
+# Start FastAPI server
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-### 🛑 Зупинка та очищення
+✅ **Backend available**: `http://localhost:8000`  
+📚 **API Docs**: `http://localhost:8000/docs`
+
+### Frontend (Streamlit)
 
 ```bash
-# Зупинити контейнери
-docker compose down
+# Navigate to frontend folder
+cd frontend
 
-# Повністю очистити (з видаленням volumes)
-docker compose down -v
-``` "furnishingstatus": "semi-furnished",
-    "model_choice": "ensemble"
-  }'
-```  -H "Content-Type: application/json" \
-     -d '{"area":7500,"bedrooms":3,"bathrooms":2,"stories":2,"mainroad":"yes","guestroom":"no","basement":"yes","hotwaterheating":"no","airconditioning":"yes","parking":2,"prefarea":"yes","furnishingstatus":"semi-furnished"}'
-```
+# Install dependencies
+pip install -r requirements.txt
 
-## 🖥️ Frontend (Streamlit)
-URL: `http://localhost:8501`
-Pages:
-* Data Overview – preview, distributions, correlation heatmap.
-* Model Performance – metrics, feature importance, ensemble weights.
-* Price Estimator – interactive sliders/form → instant valuation.
-* About – concept & architecture summary.
+# Set backend URL (optional)
+# Windows PowerShell:
+$env:API_BASE_URL="http://localhost:8000"
 
-## 🐳 Running with Docker
-```bash
-docker compose up --build
-```
-Backend build triggers model training (`train.py`). If training fails, rerun manually:
-```bash
-docker compose exec backend python train.py
+# Linux/Mac:
+export API_BASE_URL="http://localhost:8000"
+
+# Start Streamlit
+streamlit run app.py --server.port 8501
 ```
 
-## 🏗️ Project Structure
-```
-Proj2/
-├── backend/
-│   ├── Housing.csv
-│   ├── train.py
-│   ├── main.py
-│   ├── requirements.txt
-│   └── models/ (generated)
-├── frontend/
-│   ├── app.py
-│   └── requirements.txt
-├── docker-compose.yml
-├── README.md
-```
+✅ **Frontend available**: `http://localhost:8501`
+
+## 🛠️ Technologies
+
+### Backend
+- 🐍 **Python 3.11**
+- ⚡ **FastAPI** - modern web framework
+- 🤖 **scikit-learn** - Random Forest
+- 🚀 **XGBoost** - gradient boosting
+- 💡 **LightGBM** - fast gradient boosting
+- 📊 **pandas** / **numpy** - data processing
+
+### Frontend
+- 🎨 **Streamlit** - interactive web interface
+- 📈 **Plotly** - interactive charts
+- 🎯 **pandas** - data analysis
 
 ## 📈 Metrics & Accuracy
 Key metric for valuation: MAPE (Mean Absolute Percentage Error). Target band: 5–7%. Ensemble aims to stabilize variance across individual models.
